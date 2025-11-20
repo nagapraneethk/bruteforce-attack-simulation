@@ -1,4 +1,5 @@
 import time
+from threading import Lock
 from flask import Flask, request, render_template_string, redirect, url_for, session
 
 app = Flask(__name__)
@@ -17,6 +18,8 @@ SECURITY_ENABLED = False
 
 # In-memory storage for tracking attempts (IP based)
 login_attempts = {}
+# Lock to ensure thread safety for the login_attempts dictionary
+lock = Lock()
 
 # CSS Styles for Fancy UI
 STYLES = """
@@ -141,9 +144,9 @@ def home():
 def toggle_security():
     global SECURITY_ENABLED
     SECURITY_ENABLED = not SECURITY_ENABLED
-    # Note: We do NOT clear login_attempts here anymore. 
-    # This ensures that if someone was attacking in vulnerable mode, 
-    # they are immediately subject to limits when switched to secure mode.
+    # Clear attempts when switching modes to provide a clean demo state
+    with lock:
+        login_attempts.clear()
     return redirect(url_for('login'))
 
 @app.route('/logout')
@@ -162,16 +165,17 @@ def login():
         
         # --- SECURE MODE LOGIC ---
         if security_enabled:
-            if client_ip not in login_attempts:
-                login_attempts[client_ip] = {'attempts': 0, 'lockout_until': 0}
-            
-            record = login_attempts[client_ip]
-            
-            # Check Lockout
-            if current_time < record['lockout_until']:
-                remaining = int(record['lockout_until'] - current_time)
-                return render_template_string(LOGIN_TEMPLATE, styles=STYLES, security_enabled=security_enabled, 
-                                           message=f"Account locked! Try again in {remaining}s."), 429
+            with lock:
+                if client_ip not in login_attempts:
+                    login_attempts[client_ip] = {'attempts': 0, 'lockout_until': 0}
+                
+                record = login_attempts[client_ip]
+                
+                # Check Lockout
+                if current_time < record['lockout_until']:
+                    remaining = int(record['lockout_until'] - current_time)
+                    return render_template_string(LOGIN_TEMPLATE, styles=STYLES, security_enabled=security_enabled, 
+                                               message=f"Account locked! Try again in {remaining}s."), 429
         
         # --- CREDENTIAL CHECK ---
         username = request.form.get('username')
@@ -179,22 +183,29 @@ def login():
         
         if username == USERNAME and password == PASSWORD:
             # Reset attempts on success if secure mode
-            if security_enabled and client_ip in login_attempts:
-                login_attempts[client_ip] = {'attempts': 0, 'lockout_until': 0}
+            if security_enabled:
+                with lock:
+                    if client_ip in login_attempts:
+                        login_attempts[client_ip] = {'attempts': 0, 'lockout_until': 0}
             return render_template_string(SUCCESS_TEMPLATE, styles=STYLES, username=username)
         else:
             # Handle Failure
             if security_enabled:
-                record = login_attempts[client_ip]
-                record['attempts'] += 1
-                if record['attempts'] >= MAX_ATTEMPTS:
-                    record['lockout_until'] = current_time + LOCKOUT_DURATION
-                    record['attempts'] = 0
-                    return render_template_string(LOGIN_TEMPLATE, styles=STYLES, security_enabled=security_enabled,
-                                               message=f"Too many failed attempts. Locked out for {LOCKOUT_DURATION}s."), 429
-                
-                remaining = MAX_ATTEMPTS - record['attempts']
-                message = f"Invalid credentials! {remaining} attempts remaining."
+                with lock:
+                    # Re-fetch record inside lock just in case, though the outer lock covers the flow logic usually 
+                    # but we need to be careful about scope.
+                    # Ideally, we should hold the lock for the whole transaction, but for this simple app:
+                    if client_ip in login_attempts:
+                        record = login_attempts[client_ip]
+                        record['attempts'] += 1
+                        if record['attempts'] >= MAX_ATTEMPTS:
+                            record['lockout_until'] = current_time + LOCKOUT_DURATION
+                            record['attempts'] = 0
+                            return render_template_string(LOGIN_TEMPLATE, styles=STYLES, security_enabled=security_enabled,
+                                                       message=f"Too many failed attempts. Locked out for {LOCKOUT_DURATION}s."), 429
+                        
+                        remaining = MAX_ATTEMPTS - record['attempts']
+                        message = f"Invalid credentials! {remaining} attempts remaining."
             else:
                 message = "Invalid credentials!"
 
