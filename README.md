@@ -4,8 +4,7 @@ This project demonstrates a brute-force password attack simulation on a vulnerab
 
 ## Project Structure
 
-- `app.py`: Vulnerable Flask application (Target).
-- `app_secure.py`: Secure Flask application with rate limiting (Defense).
+- `app.py`: Flask application containing both vulnerable and secure modes (toggled via UI).
 - `wordlists/`: Contains password lists for the attack.
 - `run_attack.sh`: Script to execute the Hydra attack.
 - `REPORT.md`: Findings and analysis.
@@ -25,21 +24,22 @@ This project demonstrates a brute-force password attack simulation on a vulnerab
 
 ## Usage
 
-1. **Run the Vulnerable App:**
+1. **Run the Application:**
    ```bash
    python app.py
    ```
+   The app runs on `http://127.0.0.1:5000`.
 
-2. **Run the Attack:**
+2. **Toggle Security Mode:**
+   - Open your browser to `http://127.0.0.1:5000`.
+   - Use the **"Switch to Secure Mode"** link at the bottom of the login card to enable rate limiting.
+   - Use **"Switch to Vulnerable Mode"** to disable defenses.
+
+3. **Run the Attack:**
    Open a new terminal window and run:
    ```bash
    chmod +x run_attack.sh
    ./run_attack.sh
    ```
-
-3. **Run the Secure App:**
-   Stop `app.py` (Ctrl+C) and run:
-   ```bash
-   python app_secure.py
-   ```
-
+   - **Vulnerable Mode**: Hydra will find the password.
+   - **Secure Mode**: Hydra will likely fail or be blocked by rate limiting.
