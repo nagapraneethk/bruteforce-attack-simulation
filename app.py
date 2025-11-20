@@ -201,4 +201,4 @@ def login():
     return render_template_string(LOGIN_PAGE, styles=STYLES, security=SECURITY_ENABLED, msg=msg)
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5001)
+    app.run(debug=True, port=5000)
