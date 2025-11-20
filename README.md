@@ -28,10 +28,10 @@ This project demonstrates a brute-force password attack simulation on a vulnerab
    ```bash
    python app.py
    ```
-   The app runs on `http://127.0.0.1:5000`.
+   The app runs on `http://127.0.0.1:5001`.
 
 2. **Toggle Security Mode:**
-   - Open your browser to `http://127.0.0.1:5000`.
+   - Open your browser to `http://127.0.0.1:5001`.
    - Use the **"Switch to Secure Mode"** link at the bottom of the login card to enable rate limiting.
    - Use **"Switch to Vulnerable Mode"** to disable defenses.
 

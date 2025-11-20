@@ -8,13 +8,13 @@ The objective of this project was to simulate a brute-force password attack on a
 ### Target Environment
 - **Language/Framework**: Python Flask
 - **Application**: `app.py` (Integrated Vulnerable and Secure modes)
-- **Port**: 5000
+- **Port**: 5001
 
 ### Attack Tool
 - **Tool**: Hydra v9.x
 - **Command**:
   ```bash
-  hydra -V -f -l admin -P wordlists/passwords.txt -s 5000 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:S=Login Successful!"
+  hydra -V -f -l admin -P wordlists/passwords.txt -s 5001 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:S=Login Successful!"
   ```
 
 ## 3. Results

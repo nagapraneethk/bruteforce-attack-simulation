@@ -9,7 +9,7 @@ app.secret_key = 'secret'
 USERNAME = "admin"
 PASSWORD = "password123"
 MAX_ATTEMPTS = 3
-LOCKOUT_TIME = 60
+LOCKOUT_TIME = 30
 
 # State
 SECURITY_ENABLED = False
@@ -201,4 +201,4 @@ def login():
     return render_template_string(LOGIN_PAGE, styles=STYLES, security=SECURITY_ENABLED, msg=msg)
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=5001)
