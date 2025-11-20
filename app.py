@@ -12,6 +12,9 @@ PASSWORD = "password123"
 MAX_ATTEMPTS = 3
 LOCKOUT_DURATION = 60  # seconds
 
+# Global Security State (shared across all users/sessions for demo purposes)
+SECURITY_ENABLED = False
+
 # In-memory storage for tracking attempts (IP based)
 login_attempts = {}
 
@@ -136,8 +139,8 @@ def home():
 
 @app.route('/toggle_security')
 def toggle_security():
-    current_state = session.get('security_enabled', False)
-    session['security_enabled'] = not current_state
+    global SECURITY_ENABLED
+    SECURITY_ENABLED = not SECURITY_ENABLED
     # Clear attempts when switching modes to avoid confusion
     login_attempts.clear()
     return redirect(url_for('login'))
@@ -148,7 +151,8 @@ def logout():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    security_enabled = session.get('security_enabled', False)
+    global SECURITY_ENABLED
+    security_enabled = SECURITY_ENABLED
     message = None
     
     if request.method == 'POST':
