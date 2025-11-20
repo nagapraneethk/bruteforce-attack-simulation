@@ -141,8 +141,9 @@ def home():
 def toggle_security():
     global SECURITY_ENABLED
     SECURITY_ENABLED = not SECURITY_ENABLED
-    # Clear attempts when switching modes to avoid confusion
-    login_attempts.clear()
+    # Note: We do NOT clear login_attempts here anymore. 
+    # This ensures that if someone was attacking in vulnerable mode, 
+    # they are immediately subject to limits when switched to secure mode.
     return redirect(url_for('login'))
 
 @app.route('/logout')
