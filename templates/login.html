@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="login-container">
+    <div class="card login-card {% if msg %}shake{% endif %}">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h2 style="margin: 0 0 0.5rem 0;">System Access</h2>
+            <p style="margin: 0; color: var(--text-secondary);">Enter credentials to continue</p>
+        </div>
+
+        {% if msg %}
+            <div class="alert alert-error">{{ msg }}</div>
+        {% endif %}
+
+        <form method="post">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" placeholder="admin" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn">Authenticate</button>
+        </form>
+
+        <div style="margin-top: 1.5rem; text-align: center; font-size: 0.875rem;">
+            <span style="color: var(--text-secondary);">Current Status:</span>
+            {% if security %}
+                <span style="color: var(--success-color); font-weight: 600;">Protected</span>
+            {% else %}
+                <span style="color: var(--danger-color); font-weight: 600;">Vulnerable</span>
+            {% endif %}
+            <div style="margin-top: 0.5rem;">
+                <a href="{{ url_for('toggle') }}" style="color: var(--accent-color); text-decoration: none;">Switch Mode</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,6 +1,8 @@
 import time
+import sqlite3
+from datetime import datetime
 from threading import Lock
-from flask import Flask, request, render_template_string, redirect, url_for, session
+from flask import Flask, request, render_template, redirect, url_for, session, g
 
 app = Flask(__name__)
 app.secret_key = 'secret'
@@ -10,134 +12,53 @@ USERNAME = "admin"
 PASSWORD = "password123"
 MAX_ATTEMPTS = 3
 LOCKOUT_TIME = 30
+DATABASE = 'security.db'
 
 # State
 SECURITY_ENABLED = False
 login_attempts = {}
 lock = Lock()
 
-# UI Templates
-STYLES = """
-<style>
-    body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #0d1117; /* Dark fallback to prevent white flash */
-        background-image: url('/static/images/bg.jpg');
-        background-repeat: no-repeat;
-        background-position: center center;
-        background-attachment: fixed;
-        background-size: cover;
-        height: 100vh;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        margin: 0;
-    }
-    .overlay {
-        background: rgba(0, 0, 0, 0.6);
-        position: absolute;
-        top: 0; left: 0; right: 0; bottom: 0;
-        z-index: 1;
-    }
-    .box {
-        background: rgba(255, 255, 255, 0.95);
-        padding: 2.5rem;
-        border-radius: 10px;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-        width: 350px;
-        text-align: center;
-        position: relative;
-        z-index: 2;
-    }
-    h2 { margin-bottom: 1.5rem; color: #333; font-weight: 600; }
-    input[type="text"], input[type="password"] {
-        width: 100%;
-        padding: 12px;
-        margin: 10px 0;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-        box-sizing: border-box;
-        font-size: 1rem;
-    }
-    .btn {
-        width: 100%;
-        padding: 12px;
-        background-color: #2c3e50;
-        color: white;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 1rem;
-        font-weight: bold;
-        transition: background 0.3s;
-        margin-top: 10px;
-    }
-    .btn:hover { background-color: #1a252f; }
-    .error { color: #e74c3c; margin-bottom: 1rem; font-weight: 500; }
-    .success { color: #27ae60; }
-    .badge {
-        display: inline-block;
-        padding: 5px 10px;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        font-weight: bold;
-        margin-bottom: 20px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    .badge-vuln { background: #fadbd8; color: #c0392b; border: 1px solid #e6b0aa; }
-    .badge-sec { background: #d4efdf; color: #1e8449; border: 1px solid #a9dfbf; }
-    .toggle-link {
-        display: block;
-        margin-top: 20px;
-        color: #7f8c8d;
-        text-decoration: none;
-        font-size: 0.9rem;
-        border-top: 1px solid #eee;
-        padding-top: 15px;
-    }
-    .toggle-link:hover { color: #2c3e50; text-decoration: underline; }
-</style>
-"""
+# Database Helper Functions
+def get_db():
+    db = getattr(g, '_database', None)
+    if db is None:
+        db = g._database = sqlite3.connect(DATABASE)
+        db.row_factory = sqlite3.Row
+    return db
 
-LOGIN_PAGE = """
-<!doctype html>
-{{ styles|safe }}
-<div class="overlay"></div>
-<div class="box">
-    {% if security %}
-        <span class="badge badge-sec">Secure Mode Enabled</span>
-    {% else %}
-        <span class="badge badge-vuln">Vulnerable Mode</span>
-    {% endif %}
-    
-    <h2>System Login</h2>
-    {% if msg %} <div class="error">{{ msg }}</div> {% endif %}
-    
-    <form method="post">
-        <input type="text" name="username" placeholder="Username" required>
-        <input type="password" name="password" placeholder="Password" required>
-        <input type="submit" value="AUTHENTICATE" class="btn">
-    </form>
-    
-    <a href="/toggle" class="toggle-link">Switch to {{ 'Vulnerable' if security else 'Secure' }} Mode</a>
-</div>
-"""
+@app.teardown_appcontext
+def close_connection(exception):
+    db = getattr(g, '_database', None)
+    if db is not None:
+        db.close()
 
-SUCCESS_PAGE = """
-<!doctype html>
-{{ styles|safe }}
-<div class="overlay"></div>
-<div class="box">
-    <h2 class="success">Access Granted</h2>
-    <p>Welcome back, <strong>{{ user }}</strong>.</p>
-    <br>
-    <a href="/" class="btn" style="display:block; text-decoration:none;">Logout</a>
-</div>
-"""
+def init_db():
+    with app.app_context():
+        db = get_db()
+        db.execute('''CREATE TABLE IF NOT EXISTS logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ip_address TEXT,
+            username TEXT,
+            success INTEGER,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+        )''')
+        db.commit()
 
+def log_attempt(ip, user, success):
+    try:
+        db = get_db()
+        db.execute('INSERT INTO logs (ip_address, username, success) VALUES (?, ?, ?)',
+                  (ip, user, 1 if success else 0))
+        db.commit()
+    except Exception as e:
+        print(f"Logging error: {e}")
+
+# Routes
 @app.route('/')
 def home():
+    if session.get('logged_in'):
+        return redirect(url_for('dashboard'))
     return redirect(url_for('login'))
 
 @app.route('/toggle')
@@ -147,6 +68,58 @@ def toggle():
     with lock:
         login_attempts.clear()
     return redirect(url_for('login'))
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+@app.route('/monitor')
+def monitor():
+    # Public War Room Mode - No Login Required
+    db = get_db()
+    
+    # Statistics
+    total = db.execute('SELECT COUNT(*) FROM logs').fetchone()[0]
+    failed = db.execute('SELECT COUNT(*) FROM logs WHERE success = 0').fetchone()[0]
+    blocked_ips = len([k for k, v in login_attempts.items() if v['unlock_at'] > time.time()])
+    
+    last_attack = db.execute('SELECT ip_address FROM logs WHERE success = 0 ORDER BY id DESC LIMIT 1').fetchone()
+    last_ip = last_attack['ip_address'] if last_attack else None
+
+    # Threat Level Calculation
+    recent_failures = db.execute("SELECT COUNT(*) FROM logs WHERE success = 0 AND timestamp > datetime('now', '-5 minutes')").fetchone()[0]
+    if recent_failures > 20:
+        threat_level = "CRITICAL"
+        threat_color = "danger"
+    elif recent_failures > 5:
+        threat_level = "ELEVATED"
+        threat_color = "warning"
+    else:
+        threat_level = "LOW"
+        threat_color = "success"
+
+    # Recent Logs (for terminal)
+    recent_logs = db.execute('SELECT * FROM logs ORDER BY id DESC LIMIT 50').fetchall()
+
+    return render_template('dashboard.html', 
+                         security=SECURITY_ENABLED,
+                         total_attempts=total,
+                         failed_attempts=failed,
+                         blocked_ips=blocked_ips,
+                         last_ip=last_ip,
+                         threat_level=threat_level,
+                         threat_color=threat_color,
+                         recent_logs=recent_logs,
+                         is_public=True) # Flag to hide admin controls
+
+@app.route('/dashboard')
+def dashboard():
+    if not session.get('logged_in'):
+        return redirect(url_for('login'))
+    
+    # Just show simple success page after login
+    return render_template('success.html')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -159,7 +132,7 @@ def login():
         ip = request.remote_addr
         now = time.time()
         
-        # Check Security
+        # Check Security (Rate Limiting)
         if SECURITY_ENABLED:
             with lock:
                 if ip not in login_attempts:
@@ -170,8 +143,9 @@ def login():
                 # Blocked?
                 if now < record['unlock_at']:
                     wait = int(record['unlock_at'] - now)
-                    return render_template_string(LOGIN_PAGE, styles=STYLES, security=SECURITY_ENABLED, 
-                                               msg=f"Access Denied. Lockout active for {wait}s."), 429
+                    log_attempt(ip, user, False) # Log blocked attempt
+                    return render_template('login.html', security=SECURITY_ENABLED, 
+                                        msg=f"Access Denied. Lockout active for {wait}s."), 429
 
         # Verify Credentials
         if user == USERNAME and pw == PASSWORD:
@@ -179,9 +153,15 @@ def login():
                 with lock:
                     if ip in login_attempts:
                         login_attempts[ip] = {'count': 0, 'unlock_at': 0}
-            return render_template_string(SUCCESS_PAGE, styles=STYLES, user=user)
+            
+            log_attempt(ip, user, True)
+            session['logged_in'] = True
+            session['user'] = user
+            return redirect(url_for('dashboard'))
         
         # Login Failed
+        log_attempt(ip, user, False)
+        
         if SECURITY_ENABLED:
             with lock:
                 record = login_attempts[ip]
@@ -190,15 +170,16 @@ def login():
                 if record['count'] >= MAX_ATTEMPTS:
                     record['unlock_at'] = now + LOCKOUT_TIME
                     record['count'] = 0
-                    return render_template_string(LOGIN_PAGE, styles=STYLES, security=SECURITY_ENABLED, 
-                                               msg=f"Too many failures. System locked for {LOCKOUT_TIME}s."), 429
+                    return render_template('login.html', security=SECURITY_ENABLED, 
+                                        msg=f"Too many failures. System locked for {LOCKOUT_TIME}s."), 429
                 
                 left = MAX_ATTEMPTS - record['count']
                 msg = f"Invalid Credentials. {left} attempts remaining."
         else:
             msg = "Invalid Credentials"
 
-    return render_template_string(LOGIN_PAGE, styles=STYLES, security=SECURITY_ENABLED, msg=msg)
+    return render_template('login.html', security=SECURITY_ENABLED, msg=msg)
 
 if __name__ == '__main__':
+    init_db()
     app.run(debug=True, port=5000)

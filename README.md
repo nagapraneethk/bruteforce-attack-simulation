@@ -36,11 +36,6 @@ This project demonstrates a brute-force password attack simulation on a vulnerab
    - Use **"Switch to Vulnerable Mode"** to disable defenses.
 
 3. **Run the Attack:**
-   
-   **Option A: The Hacker Way (Recommended for Demos)**
-   Type the command manually in your terminal. See `CHEAT_SHEET.md` for the exact command.
-   
-   **Option B: The Script Way**
    Open a new terminal window and run:
    ```bash
    chmod +x run_attack.sh

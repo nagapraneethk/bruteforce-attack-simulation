@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="padding: 2rem; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h1 style="margin: 0; font-size: 2.5rem; letter-spacing: -1px;">WAR ROOM <span style="color: var(--text-secondary); font-size: 1rem; font-weight: normal;">// LIVE MONITORING</span></h1>
+        </div>
+        <div style="display: flex; gap: 2rem; align-items: center;">
+            <div style="text-align: right;">
+                <div style="font-size: 0.875rem; color: var(--text-secondary);">SECURITY STATUS</div>
+                {% if security %}
+                    <div style="color: var(--success-color); font-weight: bold; font-size: 1.25rem;">ACTIVE DEFENSE</div>
+                {% else %}
+                    <div style="color: var(--danger-color); font-weight: bold; font-size: 1.25rem;">VULNERABLE</div>
+                {% endif %}
+            </div>
+            <div class="badge" style="font-size: 2rem; padding: 1rem 2rem; 
+                background-color: var(--{{ threat_color|default('success') }}-color); color: #0f172a; text-align: center;">
+                {{ threat_level }}
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 3fr; gap: 2rem; flex: 1; min-height: 0;">
+        <!-- Stats Column -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div class="stat-card" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="stat-label">TOTAL ATTEMPTS</div>
+                <div class="stat-value" style="font-size: 3rem;">{{ total_attempts }}</div>
+            </div>
+            <div class="stat-card" style="flex: 1; display: flex; flex-direction: column; justify-content: center; border-color: var(--danger-color);">
+                <div class="stat-label" style="color: var(--danger-color);">FAILED LOGINS</div>
+                <div class="stat-value" style="color: var(--danger-color); font-size: 3rem;">{{ failed_attempts }}</div>
+            </div>
+            <div class="stat-card" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="stat-label">ACTIVE BLOCKS</div>
+                <div class="stat-value">{{ blocked_ips }}</div>
+            </div>
+            <div class="stat-card" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="stat-label">LAST SOURCE IP</div>
+                <div class="stat-value" style="font-size: 1.75rem;">{{ last_ip or '---' }}</div>
+            </div>
+        </div>
+
+        <!-- Terminal Column -->
+        <div class="card" style="padding: 0; display: flex; flex-direction: column; border: 2px solid var(--accent-color); box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);">
+            <div style="padding: 1rem; background: var(--accent-color); color: white; font-weight: bold; display: flex; justify-content: space-between;">
+                <span>>> SYSTEM_LOG_STREAM</span>
+                <span>REC. MODE</span>
+            </div>
+            <div class="terminal-window" id="terminal-feed" style="flex: 1; border-radius: 0; font-size: 1.1rem; height: auto;">
+                {% for log in recent_logs %}
+                <div class="terminal-line">
+                    <span class="term-time">[{{ log.timestamp }}]</span>
+                    {% if log.success %}
+                        <span class="term-success">AUTH_SUCCESS</span>: User <strong>{{ log.username }}</strong> @ {{ log.ip_address }}
+                    {% else %}
+                        <span class="term-error">AUTH_FAILURE</span>: Invalid creds for <strong>{{ log.username }}</strong> @ {{ log.ip_address }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <div class="terminal-cursor">_</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const term = document.getElementById('terminal-feed');
+    term.scrollTop = term.scrollHeight;
+    setTimeout(() => window.location.reload(), 3000); // Faster refresh for war room
+</script>
+{% endblock %}
+

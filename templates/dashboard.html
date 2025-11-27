@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin: 2rem 0;">
+        <div>
+            <h1 style="margin: 0;">
+                {% if is_public %}
+                    War Room Monitor
+                {% else %}
+                    Security Dashboard
+                {% endif %}
+            </h1>
+            <p style="color: var(--text-secondary); margin-top: 0.5rem;">Real-time system monitoring and threat analysis</p>
+        </div>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <span style="font-weight: 600; color: var(--text-secondary);">THREAT LEVEL:</span>
+            <div class="badge" style="font-size: 1.25rem; padding: 0.5rem 1.5rem; 
+                background-color: var(--{{ threat_color|default('success') }}-color); color: #0f172a;">
+                {{ threat_level }}
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Login Attempts</div>
+            <div class="stat-value" id="total-attempts">{{ total_attempts }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Failed Attempts</div>
+            <div class="stat-value" style="color: var(--danger-color);" id="failed-attempts">{{ failed_attempts }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Blocked IPs</div>
+            <div class="stat-value" id="blocked-count">{{ blocked_ips }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Last Attack Source</div>
+            <div class="stat-value" style="font-size: 1.5rem;" id="last-ip">{{ last_ip or 'None' }}</div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <div style="padding: 1rem; background: #0f172a; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="width: 10px; height: 10px; background: var(--success-color); border-radius: 50%; display: inline-block; box-shadow: 0 0 10px var(--success-color);"></span>
+                    Live Event Feed
+                </h3>
+                <span style="font-family: monospace; font-size: 0.8rem; color: var(--text-secondary);">/var/log/auth.log</span>
+            </div>
+            <div class="terminal-window" id="terminal-feed">
+                {% for log in recent_logs %}
+                <div class="terminal-line">
+                    <span class="term-time">[{{ log.timestamp }}]</span>
+                    {% if log.success %}
+                        <span class="term-success">SUCCESS</span>: User <strong>{{ log.username }}</strong> authenticated from {{ log.ip_address }}
+                    {% else %}
+                        <span class="term-error">FAILED</span>: Invalid login attempt for user <strong>{{ log.username }}</strong> from {{ log.ip_address }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <div class="terminal-cursor">_</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if is_public %}
+<div style="text-align: center; margin-top: 2rem;">
+    <a href="{{ url_for('login') }}" class="btn btn-outline" style="max-width: 200px; display: inline-block;">Login as Admin</a>
+</div>
+{% endif %}
+
+<script>
+    // Simple auto-scroll for terminal
+    const term = document.getElementById('terminal-feed');
+    term.scrollTop = term.scrollHeight;
+    
+    // Refresh page every 5 seconds for "live" feel without complex AJAX for now
+    setTimeout(() => {
+        window.location.reload();
+    }, 5000);
+</script>
+{% endblock %}
+
