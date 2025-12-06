@@ -6,7 +6,7 @@
         <div>
             <h1 style="margin: 0;">
                 {% if is_public %}
-                    War Room Monitor
+                    Monitor
                 {% else %}
                     Security Dashboard
                 {% endif %}
@@ -79,9 +79,9 @@
     term.scrollTop = term.scrollHeight;
     
     // Refresh page every 5 seconds for "live" feel without complex AJAX for now
-    setTimeout(() => {
-        window.location.reload();
-    }, 5000);
+    // setTimeout(() => {
+    //     window.location.reload();
+    // }, 5000);
 </script>
 {% endblock %}
 

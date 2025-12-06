@@ -9,9 +9,10 @@ app.secret_key = 'secret'
 
 # Config
 USERNAME = "admin"
-PASSWORD = "password123"
+PASSWORD = "praneeth123"
+# State
 MAX_ATTEMPTS = 3
-LOCKOUT_TIME = 30
+LOCKOUT_TIME = 60
 DATABASE = 'security.db'
 
 # State
@@ -68,6 +69,15 @@ def toggle():
     with lock:
         login_attempts.clear()
     return redirect(url_for('login'))
+
+@app.route('/reset')
+def reset():
+    db = get_db()
+    db.execute('DELETE FROM logs')
+    db.commit()
+    with lock:
+        login_attempts.clear()
+    return redirect(url_for('monitor'))
 
 @app.route('/logout')
 def logout():

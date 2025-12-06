@@ -24,7 +24,7 @@
                     <!-- In Monitor mode, only show login -->
                     <a href="{{ url_for('login') }}">Admin Login</a>
                 {% else %}
-                    <a href="{{ url_for('monitor') }}">War Room Monitor</a>
+                    <a href="{{ url_for('monitor') }}">Monitor</a>
                     <a href="{{ url_for('toggle') }}" class="mode-toggle">
                         {% if security %}
                             <span class="badge badge-secure">Secure Mode</span>

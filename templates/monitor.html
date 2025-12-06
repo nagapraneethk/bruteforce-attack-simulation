@@ -4,9 +4,10 @@
 <div style="padding: 2rem; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
         <div>
-            <h1 style="margin: 0; font-size: 2.5rem; letter-spacing: -1px;">WAR ROOM <span style="color: var(--text-secondary); font-size: 1rem; font-weight: normal;">// LIVE MONITORING</span></h1>
+            <h1 style="margin: 0; font-size: 2.5rem; letter-spacing: -1px;"> MONITOR <span style="color: var(--text-secondary); font-size: 1rem; font-weight: normal;">// LIVE MONITORING</span></h1>
         </div>
         <div style="display: flex; gap: 2rem; align-items: center;">
+            <a href="{{ url_for('reset') }}" style="background-color: var(--card-bg); color: var(--danger-color); text-decoration: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold; border: 1px solid var(--danger-color); transition: all 0.2s;" onmouseover="this.style.backgroundColor='var(--danger-color)'; this.style.color='white'" onmouseout="this.style.backgroundColor='var(--card-bg)'; this.style.color='var(--danger-color)'">RESET SYSTEM</a>
             <div style="text-align: right;">
                 <div style="font-size: 0.875rem; color: var(--text-secondary);">SECURITY STATUS</div>
                 {% if security %}
@@ -69,7 +70,7 @@
 <script>
     const term = document.getElementById('terminal-feed');
     term.scrollTop = term.scrollHeight;
-    setTimeout(() => window.location.reload(), 3000); // Faster refresh for war room
+    // setTimeout(() => window.location.reload(), 3000); // Faster refresh for monitoring
 </script>
 {% endblock %}
 
